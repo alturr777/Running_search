@@ -1,36 +1,34 @@
 name: Aggiorna gare RunCoccaglio 70
 
 on:
-schedule:
-# 05:00 UTC = 06:00 ora italiana (CET invernale); in estate (CEST) 04:00 UTC = 06:00
-- cron: '0 5 * * *'
-workflow_dispatch: # Permette di avviarlo anche manualmente da GitHub
+  schedule:
+    - cron: '0 5 * * *'
+  workflow_dispatch:
 
 permissions:
-contents: write
+  contents: write
 
 jobs:
-update-races:
-runs-on: ubuntu-latest
-steps:
-- name: Scarica repository
-uses: actions/checkout@v4
+  aggiorna:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Scarica repository
+        uses: actions/checkout@v4
 
-  - name: Imposta Python
-    uses: actions/setup-python@v5
-    with:
-      python-version: '3.11'
+      - name: Configura Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
 
-  - name: Installa dipendenze
-    run: pip install requests beautifulsoup4
+      - name: Installa dipendenze
+        run: pip install requests beautifulsoup4
 
-  - name: Esegui aggiornamento gare
-    run: python aggiorna_gare.py
+      - name: Esegui script aggiornamento gare
+        run: python aggiorna_gare.py
 
-  - name: Salva gare.json se cambiato
-    run: |
-      git config user.name "github-actions[bot]"
-      git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-      git add gare.json
-      git diff --cached --quiet || git commit -m "Aggiornamento automatico gare.json"
-      git push
+      - name: Salva gare.json se cambiato
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add gare.json
+          git diff --cached --quiet || (git commit -m "Aggiorna gare.json" && git push)
