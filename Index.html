@@ -1,0 +1,1202 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="RunCoccaglio 70">
+    <title>RunCoccaglio 70 — Calendario Gare Podistiche</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #f1f5f9;
+            color: #0f172a;
+        }
+        .card-hover {
+            transition: transform 0.18s ease, box-shadow 0.18s ease;
+        }
+        .card-hover:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.08), 0 8px 10px -6px rgba(15, 23, 42, 0.04);
+        }
+        .fade-in {
+            animation: fadeIn 0.22s ease-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: #0d9488;
+            cursor: pointer;
+            border: 2px solid #ffffff;
+            box-shadow: 0 1px 4px rgba(0,0,0,0.25);
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col font-sans antialiased">
+
+    <!-- HEADER PRINCIPALE -->
+    <header class="bg-gradient-to-r from-slate-900 via-sky-900 to-teal-900 text-white shadow-lg sticky top-0 z-40">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
+            <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+                <!-- Logo e titolo -->
+                <div class="flex items-center gap-3">
+                    <div class="w-11 h-11 rounded-xl bg-gradient-to-br from-orange-400 to-orange-600 flex items-center justify-center shadow-md shrink-0">
+                        <i data-lucide="footprints" class="w-6 h-6 text-white"></i>
+                    </div>
+                    <div>
+                        <div class="flex items-center gap-2 flex-wrap">
+                            <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight">RunCoccaglio <span class="text-orange-400">70</span></h1>
+                            <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-white/15 text-teal-200 border border-white/15">
+                                <i data-lucide="map-pin" class="w-3 h-3"></i> ≤ 70 km da Coccaglio (BS)
+                            </span>
+                        </div>
+                        <p class="text-xs sm:text-sm text-sky-100/90 mt-0.5 flex items-center gap-2 flex-wrap">
+                            <span id="horizon-badge" class="inline-flex items-center gap-1">
+                                <i data-lucide="calendar-range" class="w-3.5 h-3.5"></i> Orizzonte 3 mesi
+                            </span>
+                            <span class="hidden sm:inline text-white/40">•</span>
+                            <span class="inline-flex items-center gap-1 text-emerald-300 font-medium">
+                                <i data-lucide="hand" class="w-3.5 h-3.5"></i> Controllo manuale
+                            </span>
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Azioni rapide header -->
+                <div class="flex items-center gap-2 flex-wrap">
+                    <button id="btn-sync-now" onclick="forceSyncNow()" class="inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white text-sm font-medium border border-white/15 transition cursor-pointer" title="Nasconde le gare passate e aggiorna la finestra di 3 mesi da oggi">
+                        <i data-lucide="refresh-cw" id="sync-icon" class="w-4 h-4 text-emerald-300"></i>
+                        <span>Aggiorna elenco</span>
+                    </button>
+                    <button onclick="openExcludedModal()" class="inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white text-sm font-medium border border-white/15 transition cursor-pointer">
+                        <i data-lucide="eye-off" class="w-4 h-4 text-orange-300"></i>
+                        <span>Escluse (<span id="excluded-count-badge">0</span>)</span>
+                    </button>
+                    <button onclick="openAddRaceModal()" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-orange-500 hover:bg-orange-600 active:scale-95 text-white text-sm font-semibold shadow-sm transition cursor-pointer">
+                        <i data-lucide="plus-circle" class="w-4 h-4"></i>
+                        <span>Nuova gara</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- CONTENUTO PRINCIPALE -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+        <!-- KPI / STATO DEL CALENDARIO -->
+        <section class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+            <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 flex items-center gap-3.5">
+                <div class="w-11 h-11 rounded-xl bg-sky-50 text-sky-600 flex items-center justify-center shrink-0">
+                    <i data-lucide="calendar-check" class="w-6 h-6"></i>
+                </div>
+                <div>
+                    <p class="text-xs font-medium text-slate-500 uppercase tracking-wider">Gare attive</p>
+                    <p class="text-2xl font-bold text-slate-900" id="stat-active-races">0</p>
+                </div>
+            </div>
+            <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 flex items-center gap-3.5 cursor-pointer hover:border-teal-300 transition" onclick="switchTab('sources')">
+                <div class="w-11 h-11 rounded-xl bg-teal-50 text-teal-600 flex items-center justify-center shrink-0">
+                    <i data-lucide="globe" class="w-6 h-6"></i>
+                </div>
+                <div>
+                    <p class="text-xs font-medium text-slate-500 uppercase tracking-wider">Fonti salvate</p>
+                    <p class="text-2xl font-bold text-slate-900" id="stat-total-sources">0</p>
+                </div>
+            </div>
+            <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 flex items-center gap-3.5 cursor-pointer hover:border-orange-300 transition" onclick="openExcludedModal()">
+                <div class="w-11 h-11 rounded-xl bg-orange-50 text-orange-600 flex items-center justify-center shrink-0">
+                    <i data-lucide="filter-x" class="w-6 h-6"></i>
+                </div>
+                <div>
+                    <p class="text-xs font-medium text-slate-500 uppercase tracking-wider">Gare escluse</p>
+                    <p class="text-2xl font-bold text-slate-900" id="stat-excluded-races">0</p>
+                </div>
+            </div>
+            <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 flex items-center gap-3.5">
+                <div class="w-11 h-11 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
+                    <i data-lucide="alarm-clock-check" class="w-6 h-6"></i>
+                </div>
+                <div class="min-w-0">
+                    <p class="text-xs font-medium text-slate-500 uppercase tracking-wider">Ultimo controllo</p>
+                    <p class="text-sm font-bold text-slate-900 truncate" id="stat-last-sync">—</p>
+                    <p class="text-[11px] text-slate-500 truncate" id="stat-next-sync">Modalità: manuale</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- NOTA TRASPARENTE SUL FUNZIONAMENTO LOCALE -->
+        <div class="bg-sky-50/80 border border-sky-200/80 rounded-2xl px-4 py-3 flex items-start gap-3 text-xs sm:text-sm text-sky-900">
+            <i data-lucide="info" class="w-5 h-5 text-sky-600 shrink-0 mt-0.5"></i>
+            <p class="leading-relaxed">
+                <strong>Funzionamento locale:</strong> il calendario parte vuoto (0 gare inventate) e include le tue 3 fonti reali precaricate. Premi <strong>Aggiorna elenco</strong> in qualsiasi momento per nascondere le gare passate, applicare la finestra <em>oggi → +3 mesi</em> e aggiornare data/ora dell'ultimo controllo manuale.
+            </p>
+        </div>
+
+        <!-- NAVIGAZIONE TAB + BACKUP JSON -->
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 border-b border-slate-200 pb-3">
+            <div class="inline-flex p-1 bg-slate-200/80 rounded-xl w-fit">
+                <button id="tab-calendar" onclick="switchTab('calendar')" class="px-4 py-2 rounded-lg text-sm font-semibold transition flex items-center gap-2 bg-white text-slate-900 shadow-sm cursor-pointer">
+                    <i data-lucide="list-ordered" class="w-4 h-4 text-teal-600"></i>
+                    Calendario Gare
+                </button>
+                <button id="tab-sources" onclick="switchTab('sources')" class="px-4 py-2 rounded-lg text-sm font-semibold transition flex items-center gap-2 text-slate-600 hover:text-slate-900 cursor-pointer">
+                    <i data-lucide="settings-2" class="w-4 h-4"></i>
+                    Gestisci Fonti
+                    <span class="px-1.5 py-0.5 text-xs rounded-full bg-slate-300/70 text-slate-700" id="tab-sources-count">0</span>
+                </button>
+            </div>
+
+            <!-- Strumenti Backup Import / Export / Svuota -->
+            <div class="flex flex-wrap items-center gap-2">
+                <button onclick="exportDataJSON()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 text-xs font-semibold transition cursor-pointer">
+                    <i data-lucide="download" class="w-3.5 h-3.5 text-teal-600"></i>
+                    Esporta JSON
+                </button>
+                <label class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 text-xs font-semibold transition cursor-pointer">
+                    <i data-lucide="upload" class="w-3.5 h-3.5 text-sky-600"></i>
+                    Importa JSON
+                    <input type="file" accept=".json,application/json" class="hidden" onchange="importDataJSON(event)">
+                </label>
+                <button onclick="openResetConfirmModal()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white border border-red-200 text-red-600 hover:bg-red-50 text-xs font-semibold transition cursor-pointer">
+                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                    Svuota tutto
+                </button>
+            </div>
+        </div>
+
+        <!-- SEZIONE 1: CALENDARIO GARE -->
+        <section id="view-calendar" class="space-y-5 fade-in">
+
+            <!-- BARRA FILTRI E RICERCA -->
+            <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200/80 space-y-4">
+                <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-end">
+                    <!-- Ricerca testuale -->
+                    <div class="md:col-span-4">
+                        <label for="search-input" class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1.5">Cerca gara o comune</label>
+                        <div class="relative">
+                            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+                            <input type="text" id="search-input" oninput="renderRaces()" placeholder="Es. Brescia, Trail, Iseo..." class="w-full pl-9 pr-3 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500">
+                        </div>
+                    </div>
+
+                    <!-- Filtro Fonte -->
+                    <div class="md:col-span-3">
+                        <label for="source-filter" class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1.5">Fonte di provenienza</label>
+                        <select id="source-filter" onchange="renderRaces()" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-teal-500">
+                            <option value="ALL">Tutte le fonti</option>
+                        </select>
+                    </div>
+
+                    <!-- Slider distanza massima da Coccaglio -->
+                    <div class="md:col-span-4">
+                        <div class="flex items-center justify-between mb-1.5">
+                            <label for="distance-slider" class="text-xs font-semibold text-slate-600 uppercase tracking-wider">Distanza max da Coccaglio</label>
+                            <span class="text-xs font-bold text-teal-700 bg-teal-50 px-2 py-0.5 rounded-full" id="distance-value">70 km</span>
+                        </div>
+                        <input type="range" id="distance-slider" min="5" max="70" step="5" value="70" oninput="onDistanceChange(this.value)" class="w-full h-2 bg-slate-200 rounded-lg appearance-none cursor-pointer">
+                        <div class="flex justify-between text-[10px] text-slate-400 mt-1">
+                            <span>5 km</span>
+                            <span>35 km</span>
+                            <span>70 km</span>
+                        </div>
+                    </div>
+
+                    <!-- Reset filtri -->
+                    <div class="md:col-span-1 flex justify-end">
+                        <button onclick="resetFilters()" title="Azzera filtri" class="w-full md:w-auto inline-flex items-center justify-center p-2.5 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-100 hover:text-slate-900 transition cursor-pointer">
+                            <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Filtri rapidi per tipologia di gara + contatore passate -->
+                <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-100">
+                    <div class="flex flex-wrap items-center gap-2" id="type-filter-pills">
+                        <!-- Popolato da JS -->
+                    </div>
+                    <span class="inline-flex items-center gap-1.5 text-xs text-slate-500" id="past-filter-info">
+                        <i data-lucide="shield-check" class="w-3.5 h-3.5 text-emerald-600"></i>
+                        0 gare passate nascoste
+                    </span>
+                </div>
+            </div>
+
+            <!-- GRIGLIA SCHEDE GARE -->
+            <div id="races-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
+                <!-- Popolato da JS -->
+            </div>
+
+            <!-- STATO VUOTO (0 gare o nessun risultato) -->
+            <div id="races-empty-state" class="hidden bg-white rounded-2xl p-10 text-center border border-dashed border-slate-300">
+                <div class="w-16 h-16 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto mb-4">
+                    <i data-lucide="calendar-plus" class="w-8 h-8"></i>
+                </div>
+                <h3 class="text-lg font-bold text-slate-800" id="empty-state-title">Il tuo calendario è vuoto</h3>
+                <p class="text-sm text-slate-500 mt-1.5 max-w-md mx-auto" id="empty-state-desc">
+                    Non ci sono ancora gare salvate. Aggiungi la tua prima gara reale, inserisci prima le tue fonti nella scheda "Gestisci Fonti", oppure importa un file JSON di backup.
+                </p>
+                <div class="mt-5 flex flex-wrap items-center justify-center gap-3" id="empty-state-actions">
+                    <button onclick="openAddRaceModal()" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-orange-500 hover:bg-orange-600 text-white text-sm font-semibold shadow-sm transition cursor-pointer">
+                        <i data-lucide="plus-circle" class="w-4 h-4"></i> Aggiungi prima gara
+                    </button>
+                    <button onclick="switchTab('sources')" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-teal-50 hover:bg-teal-100 text-teal-700 border border-teal-200 text-sm font-semibold transition cursor-pointer">
+                        <i data-lucide="globe" class="w-4 h-4"></i> Inserisci fonti reali
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- SEZIONE 2: GESTISCI FONTI (illimitate) -->
+        <section id="view-sources" class="hidden space-y-5 fade-in">
+            <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                    <h2 class="text-lg font-bold text-slate-900">Elenco Fonti Reali</h2>
+                    <p class="text-sm text-slate-500 mt-0.5">Aggiungi tutte le fonti che desideri (nessun limite: 10, 20, 50+). Puoi aprirle rapidamente in una nuova scheda, modificarle o eliminarle in qualsiasi momento.</p>
+                </div>
+                <button onclick="openSourceFormModal()" class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-sm font-semibold shadow-sm transition shrink-0 cursor-pointer">
+                    <i data-lucide="plus" class="w-4 h-4"></i> Nuova Fonte
+                </button>
+            </div>
+
+            <!-- Lista fonti responsive -->
+            <div id="sources-list" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <!-- Popolato da JS -->
+            </div>
+
+            <!-- Stato vuoto fonti -->
+            <div id="sources-empty-state" class="hidden bg-white rounded-2xl p-10 text-center border border-dashed border-slate-300">
+                <div class="w-16 h-16 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto mb-4">
+                    <i data-lucide="globe" class="w-8 h-8"></i>
+                </div>
+                <h3 class="text-lg font-bold text-slate-800">Nessuna fonte configurata</h3>
+                <p class="text-sm text-slate-500 mt-1.5 max-w-md mx-auto">
+                    Inizia inserendo i siti web e i portali reali che consulti per le gare podistiche entro 70 km da Coccaglio.
+                </p>
+                <button onclick="openSourceFormModal()" class="mt-5 inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-sm font-semibold shadow-sm transition cursor-pointer">
+                    <i data-lucide="plus" class="w-4 h-4"></i> Aggiungi prima fonte
+                </button>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- FOOTER -->
+    <footer class="bg-white border-t border-slate-200 mt-10">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500">
+            <p><strong>RunCoccaglio 70</strong> — Calendario podistico personale (raggio 70 km da Coccaglio, BS).</p>
+            <p class="flex items-center gap-1.5">
+                <i data-lucide="database" class="w-3.5 h-3.5 text-teal-600"></i>
+                Archivio salvato localmente nel browser (localStorage) • Controllo manuale
+            </p>
+        </div>
+    </footer>
+
+    <!-- MODAL: GARE ESCLUSE -->
+    <div id="modal-excluded" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4">
+        <div class="bg-white rounded-2xl shadow-xl w-full max-w-2xl max-h-[85vh] flex flex-col overflow-hidden fade-in">
+            <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-9 h-9 rounded-xl bg-orange-100 text-orange-600 flex items-center justify-center">
+                        <i data-lucide="eye-off" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-base font-bold text-slate-900">Gare escluse (<span id="modal-excluded-count">0</span>)</h3>
+                        <p class="text-xs text-slate-500">Ripristina una gara per farla riapparire nel calendario attivo.</p>
+                    </div>
+                </div>
+                <button onclick="closeModal('modal-excluded')" class="p-2 rounded-lg text-slate-400 hover:bg-slate-200 hover:text-slate-700 cursor-pointer">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <div id="excluded-list" class="p-5 overflow-y-auto space-y-3 flex-1">
+                <!-- Popolato da JS -->
+            </div>
+            <div class="px-5 py-3 border-t border-slate-200 bg-slate-50 flex justify-between items-center">
+                <button id="btn-restore-all" onclick="restoreAllExcluded()" class="text-xs font-semibold text-orange-600 hover:text-orange-700 cursor-pointer">Ripristina tutte</button>
+                <button onclick="closeModal('modal-excluded')" class="px-4 py-2 rounded-xl bg-slate-800 text-white text-sm font-semibold hover:bg-slate-900 cursor-pointer">Chiudi</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: AGGIUNGI / MODIFICA FONTE -->
+    <div id="modal-source" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4">
+        <div class="bg-white rounded-2xl shadow-xl w-full max-w-lg overflow-hidden fade-in">
+            <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
+                <h3 class="text-base font-bold text-slate-900" id="source-modal-title">Aggiungi nuova fonte</h3>
+                <button onclick="closeModal('modal-source')" class="p-2 rounded-lg text-slate-400 hover:bg-slate-200 hover:text-slate-700 cursor-pointer">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <form id="source-form" onsubmit="saveSource(event)" class="p-5 space-y-4">
+                <input type="hidden" id="source-id">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Nome sito / organizzazione *</label>
+                    <input type="text" id="source-name" required placeholder="Es. FIDAL Lombardia, RunToday, FIASP..." class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">URL completo *</label>
+                    <input type="url" id="source-url" required placeholder="https://www.esempio.it/calendario" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Nota / descrizione (facoltativa)</label>
+                    <textarea id="source-notes" rows="2" placeholder="Es. Gare su strada e campestri provincia di Brescia e Bergamo" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500"></textarea>
+                </div>
+                <div class="pt-3 flex justify-end gap-2 border-t border-slate-100">
+                    <button type="button" onclick="closeModal('modal-source')" class="px-4 py-2 rounded-xl border border-slate-200 text-slate-600 text-sm font-semibold hover:bg-slate-50 cursor-pointer">Annulla</button>
+                    <button type="submit" class="px-4 py-2 rounded-xl bg-teal-600 text-white text-sm font-semibold hover:bg-teal-700 cursor-pointer">Salva Fonte</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL: AGGIUNGI GARA REALE -->
+    <div id="modal-add-race" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4">
+        <div class="bg-white rounded-2xl shadow-xl w-full max-w-lg max-h-[90vh] flex flex-col overflow-hidden fade-in">
+            <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
+                <h3 class="text-base font-bold text-slate-900">Aggiungi nuova gara</h3>
+                <button onclick="closeModal('modal-add-race')" class="p-2 rounded-lg text-slate-400 hover:bg-slate-200 hover:text-slate-700 cursor-pointer">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <form id="race-form" onsubmit="saveManualRace(event)" class="p-5 space-y-3.5 overflow-y-auto">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Nome gara *</label>
+                    <input type="text" id="race-title" required placeholder="Es. Corsa podistica locale" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500">
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Data *</label>
+                        <input type="date" id="race-date" required class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Km da Coccaglio *</label>
+                        <input type="number" id="race-dist-from" required min="0" max="70" value="10" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Luogo / Provincia *</label>
+                    <input type="text" id="race-location" required placeholder="Es. Chiari (BS)" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500">
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Tipo di gara *</label>
+                        <select id="race-type" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-teal-500">
+                            <option value="Strada">Strada</option>
+                            <option value="Trail">Trail</option>
+                            <option value="Mezza Maratona">Mezza Maratona</option>
+                            <option value="Maratona">Maratona</option>
+                            <option value="Non competitiva / Tapasciata">Non competitiva / Tapasciata</option>
+                            <option value="Cross">Cross</option>
+                            <option value="Montagna">Montagna</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Distanza/e gara *</label>
+                        <input type="text" id="race-distances" required placeholder="Es. 10 km, 21.1 km" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Fonte</label>
+                    <select id="race-source" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-teal-500">
+                        <!-- Popolato dalle fonti reali inserite dall'utente -->
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Link diretto alla pagina ufficiale della gara</label>
+                    <input type="url" id="race-url" placeholder="https://..." class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500">
+                </div>
+                <div class="pt-3 flex justify-end gap-2 border-t border-slate-100">
+                    <button type="button" onclick="closeModal('modal-add-race')" class="px-4 py-2 rounded-xl border border-slate-200 text-slate-600 text-sm font-semibold hover:bg-slate-50 cursor-pointer">Annulla</button>
+                    <button type="submit" class="px-4 py-2 rounded-xl bg-orange-500 text-white text-sm font-semibold hover:bg-orange-600 cursor-pointer">Salva Gara</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL: CONFERMA SVUOTA TUTTO -->
+    <div id="modal-reset-confirm" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4">
+        <div class="bg-white rounded-2xl shadow-xl w-full max-w-md overflow-hidden fade-in p-6 space-y-4">
+            <div class="flex items-center gap-3">
+                <div class="w-11 h-11 rounded-xl bg-red-100 text-red-600 flex items-center justify-center shrink-0">
+                    <i data-lucide="alert-triangle" class="w-6 h-6"></i>
+                </div>
+                <div>
+                    <h3 class="text-base font-bold text-slate-900">Svuotare l'intero archivio?</h3>
+                    <p class="text-xs text-slate-500 mt-0.5">Questa azione rimuoverà tutte le gare, le gare escluse e le fonti salvate nel browser.</p>
+                </div>
+            </div>
+            <div class="flex justify-end gap-2 pt-2">
+                <button onclick="closeModal('modal-reset-confirm')" class="px-4 py-2 rounded-xl border border-slate-200 text-slate-700 text-sm font-semibold hover:bg-slate-50 cursor-pointer">Annulla</button>
+                <button onclick="executeFullReset()" class="px-4 py-2 rounded-xl bg-red-600 text-white text-sm font-semibold hover:bg-red-700 cursor-pointer">Sì, svuota tutto</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- TOAST NOTIFICHE -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <script>
+        /* =========================================================================
+         * CONFIGURAZIONE (RunCoccaglio 70 — 3 fonti reali precaricate, 0 gare)
+         * ========================================================================= */
+        const STORAGE_KEYS = {
+            RACES: 'runcoccaglio70_clean_races_v3',
+            SOURCES: 'runcoccaglio70_clean_sources_v3',
+            EXCLUDED: 'runcoccaglio70_clean_excluded_v3',
+            LAST_SYNC: 'runcoccaglio70_clean_last_sync_v3'
+        };
+
+        const DEFAULT_SOURCES = [
+            {
+                id: 'src-podismo-lombardo',
+                name: 'Podismo Lombardo',
+                url: 'https://www.podismolombardo.it',
+                notes: ''
+            },
+            {
+                id: 'src-wedosport',
+                name: 'Wedosport',
+                url: 'https://www.wedosport.net',
+                notes: ''
+            },
+            {
+                id: 'src-calendario-podismo',
+                name: 'Calendario Podismo',
+                url: 'https://www.calendariopodismo.it',
+                notes: ''
+            }
+        ];
+
+        const RACE_TYPES = [
+            'Tutte',
+            'Strada',
+            'Trail',
+            'Mezza Maratona',
+            'Maratona',
+            'Non competitiva / Tapasciata',
+            'Cross',
+            'Montagna'
+        ];
+
+        const TYPE_BADGE_STYLES = {
+            'Strada': 'bg-sky-100 text-sky-800 border-sky-200',
+            'Trail': 'bg-emerald-100 text-emerald-800 border-emerald-200',
+            'Mezza Maratona': 'bg-orange-100 text-orange-800 border-orange-200',
+            'Maratona': 'bg-rose-100 text-rose-800 border-rose-200',
+            'Non competitiva / Tapasciata': 'bg-purple-100 text-purple-800 border-purple-200',
+            'Cross': 'bg-amber-100 text-amber-800 border-amber-200',
+            'Montagna': 'bg-teal-100 text-teal-800 border-teal-200'
+        };
+
+        /* =========================================================================
+         * STATO APPLICAZIONE (Parte vuoto: 0 gare, 0 fonti)
+         * ========================================================================= */
+        let races = [];
+        let sources = [];
+        let excludedIds = [];
+        let activeTypeFilter = 'Tutte';
+        let maxDistance = 70;
+
+        /* =========================================================================
+         * INIZIALIZZAZIONE
+         * ========================================================================= */
+        document.addEventListener('DOMContentLoaded', async () => {
+            loadState();
+            updateHorizonBadge();
+            initLastSyncDisplay();
+            buildTypeFilterPills();
+            populateSourceSelects();
+            renderAll();
+            await tryAutoLoadRemoteFeed();
+            lucide.createIcons();
+        });
+
+        /* =========================================================================
+         * CARICAMENTO AUTOMATICO FEED ESTERNO (gare.json per GitHub Pages / iPhone)
+         * ========================================================================= */
+        async function tryAutoLoadRemoteFeed() {
+            try {
+                const res = await fetch('./gare.json?t=' + Date.now(), { cache: 'no-store' });
+                if (!res.ok) return;
+                const data = await res.json();
+                if (!data || !Array.isArray(data.races)) return;
+
+                // Mantiene eventuali gare aggiunte manualmente dall'utente
+                const manualRaces = races.filter(r => r.isManual);
+                const incomingIds = new Set(data.races.map(r => r.id));
+                const keptManual = manualRaces.filter(r => !incomingIds.has(r.id));
+
+                races = [...data.races, ...keptManual];
+                if (Array.isArray(data.sources) && data.sources.length > 0 && sources.length === 0) {
+                    sources = data.sources;
+                }
+                if (data.updatedAt) {
+                    localStorage.setItem(STORAGE_KEYS.LAST_SYNC, data.updatedAt);
+                    updateSyncDisplay(new Date(data.updatedAt));
+                }
+                saveState();
+                populateSourceSelects();
+                renderAll();
+                showToast(`Calendario sincronizzato: ${data.races.length} gare trovate.`, 'success');
+            } catch (e) {
+                // Nessun gare.json remoto presente: funziona normalmente in locale
+            }
+        }
+
+        function saveState() {
+            localStorage.setItem(STORAGE_KEYS.SOURCES, JSON.stringify(sources));
+            localStorage.setItem(STORAGE_KEYS.RACES, JSON.stringify(races));
+            localStorage.setItem(STORAGE_KEYS.EXCLUDED, JSON.stringify(excludedIds));
+        }
+
+        function loadState() {
+            try {
+                const storedSources = localStorage.getItem(STORAGE_KEYS.SOURCES);
+                const storedRaces = localStorage.getItem(STORAGE_KEYS.RACES);
+                const storedExcluded = localStorage.getItem(STORAGE_KEYS.EXCLUDED);
+
+                sources = storedSources ? JSON.parse(storedSources) : [...DEFAULT_SOURCES];
+                races = storedRaces ? JSON.parse(storedRaces) : [];
+                excludedIds = storedExcluded ? JSON.parse(storedExcluded) : [];
+            } catch (e) {
+                sources = [...DEFAULT_SOURCES];
+                races = [];
+                excludedIds = [];
+            }
+        }
+
+        /* =========================================================================
+         * CONTROLLO MANUALE ("Aggiorna elenco")
+         * ========================================================================= */
+        function initLastSyncDisplay() {
+            const lastSyncRaw = localStorage.getItem(STORAGE_KEYS.LAST_SYNC);
+            if (lastSyncRaw) {
+                updateSyncDisplay(new Date(lastSyncRaw));
+            } else {
+                performSync(false);
+            }
+        }
+
+        function forceSyncNow() {
+            const icon = document.getElementById('sync-icon');
+            icon.classList.add('animate-spin');
+            setTimeout(() => {
+                performSync(true);
+                icon.classList.remove('animate-spin');
+            }, 400);
+        }
+
+        function performSync(showNotification = false) {
+            const now = new Date();
+            localStorage.setItem(STORAGE_KEYS.LAST_SYNC, now.toISOString());
+            updateHorizonBadge();
+            updateSyncDisplay(now);
+            renderAll();
+            if (showNotification) {
+                showToast('Elenco aggiornato: finestra oggi → +3 mesi applicata e gare passate nascoste.', 'success');
+            }
+        }
+
+        function updateSyncDisplay(lastSyncDate) {
+            const lastStr = lastSyncDate
+                ? lastSyncDate.toLocaleDateString('it-IT', { day: '2-digit', month: '2-digit', year: 'numeric' }) + ' ore ' +
+                  lastSyncDate.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' })
+                : 'Mai';
+
+            document.getElementById('stat-last-sync').textContent = lastStr;
+            document.getElementById('stat-next-sync').textContent = 'Modalità: manuale';
+        }
+
+        /* =========================================================================
+         * GESTIONE DATE & FINESTRA TEMPORALE (OGGI -> +3 MESI)
+         * ========================================================================= */
+        function getTodayStart() {
+            const now = new Date();
+            now.setHours(0, 0, 0, 0);
+            return now;
+        }
+
+        function getThreeMonthsLimit() {
+            const limit = getTodayStart();
+            limit.setMonth(limit.getMonth() + 3);
+            return limit;
+        }
+
+        function parseLocalDate(isoDateStr) {
+            if (!isoDateStr) return null;
+            const parts = String(isoDateStr).split('-').map(Number);
+            if (parts.length !== 3 || parts.some(isNaN)) return null;
+            return new Date(parts[0], parts[1] - 1, parts[2]);
+        }
+
+        function isRacePast(isoDateStr) {
+            const d = parseLocalDate(isoDateStr);
+            if (!d) return false;
+            return d < getTodayStart();
+        }
+
+        function isRaceWithinThreeMonths(isoDateStr) {
+            const d = parseLocalDate(isoDateStr);
+            if (!d) return false;
+            return d >= getTodayStart() && d <= getThreeMonthsLimit();
+        }
+
+        function formatDateIT(isoDateStr) {
+            const d = parseLocalDate(isoDateStr);
+            if (!d) return isoDateStr || '';
+            return d.toLocaleDateString('it-IT', {
+                weekday: 'short',
+                day: '2-digit',
+                month: 'long',
+                year: 'numeric'
+            });
+        }
+
+        function updateHorizonBadge() {
+            const badge = document.getElementById('horizon-badge');
+            if (!badge) return;
+            const today = getTodayStart();
+            const limit = getThreeMonthsLimit();
+            const fmt = (dt) => dt.toLocaleDateString('it-IT', { day: '2-digit', month: '2-digit', year: 'numeric' });
+            badge.innerHTML = `<i data-lucide="calendar-range" class="w-3.5 h-3.5"></i> ${fmt(today)} → ${fmt(limit)}`;
+        }
+
+        /* =========================================================================
+         * RENDERING INTERFACCIA
+         * ========================================================================= */
+        function renderAll() {
+            renderRaces();
+            renderSources();
+            updateStats();
+            lucide.createIcons();
+        }
+
+        function updateStats() {
+            const activeRaces = races.filter(r =>
+                isRaceWithinThreeMonths(r.date) &&
+                !excludedIds.includes(r.id) &&
+                r.distanceFromCoccaglio <= 70
+            );
+            const pastCount = races.filter(r => isRacePast(r.date)).length;
+
+            document.getElementById('stat-active-races').textContent = activeRaces.length;
+            document.getElementById('stat-total-sources').textContent = sources.length;
+            document.getElementById('stat-excluded-races').textContent = excludedIds.length;
+            document.getElementById('excluded-count-badge').textContent = excludedIds.length;
+            document.getElementById('tab-sources-count').textContent = sources.length;
+
+            document.getElementById('past-filter-info').innerHTML =
+                `<i data-lucide="shield-check" class="w-3.5 h-3.5 text-emerald-600"></i> ${pastCount} ${pastCount === 1 ? 'gara passata nascosta' : 'gare passate nascoste'}`;
+        }
+
+        function buildTypeFilterPills() {
+            const container = document.getElementById('type-filter-pills');
+            container.innerHTML = `<span class="text-xs font-semibold text-slate-500 mr-1">Tipologia:</span>` +
+                RACE_TYPES.map(type => {
+                    const isActive = type === activeTypeFilter;
+                    const classes = isActive
+                        ? 'bg-teal-600 text-white border-teal-600 shadow-sm'
+                        : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100';
+                    return `<button onclick="setTypeFilter('${escapeAttr(type)}')" class="px-3 py-1 rounded-full text-xs font-semibold border transition cursor-pointer ${classes}">${type}</button>`;
+                }).join('');
+        }
+
+        function setTypeFilter(type) {
+            activeTypeFilter = type;
+            buildTypeFilterPills();
+            renderRaces();
+        }
+
+        function onDistanceChange(val) {
+            maxDistance = parseInt(val, 10);
+            document.getElementById('distance-value').textContent = `${maxDistance} km`;
+            renderRaces();
+        }
+
+        function resetFilters() {
+            document.getElementById('search-input').value = '';
+            document.getElementById('source-filter').value = 'ALL';
+            document.getElementById('distance-slider').value = 70;
+            maxDistance = 70;
+            document.getElementById('distance-value').textContent = '70 km';
+            activeTypeFilter = 'Tutte';
+            buildTypeFilterPills();
+            renderRaces();
+        }
+
+        function populateSourceSelects() {
+            const filterSelect = document.getElementById('source-filter');
+            const raceSourceSelect = document.getElementById('race-source');
+            const currentFilter = filterSelect.value || 'ALL';
+
+            filterSelect.innerHTML = `<option value="ALL">Tutte le fonti</option>` +
+                sources.map(s => `<option value="${s.id}">${escapeHtml(s.name)}</option>`).join('');
+            filterSelect.value = sources.some(s => s.id === currentFilter) ? currentFilter : 'ALL';
+
+            if (sources.length === 0) {
+                raceSourceSelect.innerHTML = `<option value="">Nessuna fonte inserita (opzionale)</option>`;
+            } else {
+                raceSourceSelect.innerHTML = `<option value="">— Seleziona una fonte —</option>` +
+                    sources.map(s => `<option value="${s.id}">${escapeHtml(s.name)}</option>`).join('');
+            }
+        }
+
+        function renderRaces() {
+            const grid = document.getElementById('races-grid');
+            const emptyState = document.getElementById('races-empty-state');
+            const emptyTitle = document.getElementById('empty-state-title');
+            const emptyDesc = document.getElementById('empty-state-desc');
+            const searchQuery = (document.getElementById('search-input').value || '').toLowerCase().trim();
+            const selectedSource = document.getElementById('source-filter').value;
+
+            const filtered = races
+                .filter(race => {
+                    if (!isRaceWithinThreeMonths(race.date)) return false;
+                    if (excludedIds.includes(race.id)) return false;
+                    if (race.distanceFromCoccaglio > maxDistance) return false;
+                    if (selectedSource !== 'ALL' && race.sourceId !== selectedSource) return false;
+                    if (activeTypeFilter !== 'Tutte' && race.type !== activeTypeFilter) return false;
+                    if (searchQuery) {
+                        const haystack = `${race.title} ${race.location} ${race.type} ${race.distances}`.toLowerCase();
+                        if (!haystack.includes(searchQuery)) return false;
+                    }
+                    return true;
+                })
+                .sort((a, b) => a.date.localeCompare(b.date));
+
+            if (filtered.length === 0) {
+                grid.innerHTML = '';
+                emptyState.classList.remove('hidden');
+                if (races.length === 0) {
+                    emptyTitle.textContent = 'Il tuo calendario è vuoto';
+                    emptyDesc.textContent = 'Non ci sono ancora gare salvate. Aggiungi la tua prima gara reale, inserisci prima le tue fonti nella scheda "Gestisci Fonti", oppure importa un file JSON di backup.';
+                } else {
+                    emptyTitle.textContent = 'Nessuna gara corrisponde ai filtri';
+                    emptyDesc.textContent = 'Prova ad azzerare i filtri di ricerca, ampliare la distanza da Coccaglio oppure controllare le gare escluse o fuori dalla finestra di 3 mesi.';
+                }
+                lucide.createIcons();
+                return;
+            }
+
+            emptyState.classList.add('hidden');
+            grid.innerHTML = filtered.map(race => {
+                const source = sources.find(s => s.id === race.sourceId);
+                const sourceName = source ? source.name : 'Non specificata';
+                const targetUrl = race.url || (source ? source.url : '');
+                const badgeStyle = TYPE_BADGE_STYLES[race.type] || 'bg-slate-100 text-slate-700 border-slate-200';
+
+                const linkButton = targetUrl
+                    ? `<a href="${escapeAttr(targetUrl)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-semibold shadow-sm transition">
+                           <span>Vai alla fonte</span>
+                           <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
+                       </a>`
+                    : `<span class="text-xs text-slate-400 italic">Nessun link</span>`;
+
+                return `
+                    <article class="bg-white rounded-2xl border border-slate-200/80 shadow-sm flex flex-col overflow-hidden card-hover">
+                        <div class="p-5 flex-1 flex flex-col gap-3">
+                            <!-- Badge tipologia + distanza da Coccaglio -->
+                            <div class="flex items-center justify-between gap-2 flex-wrap">
+                                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold border ${badgeStyle}">
+                                    ${escapeHtml(race.type)}
+                                </span>
+                                <span class="inline-flex items-center gap-1 text-xs font-semibold text-teal-700 bg-teal-50 px-2.5 py-0.5 rounded-full">
+                                    <i data-lucide="navigation" class="w-3 h-3"></i> ${race.distanceFromCoccaglio} km da Coccaglio
+                                </span>
+                            </div>
+
+                            <!-- Titolo gara -->
+                            <h3 class="text-base font-bold text-slate-900 leading-snug">${escapeHtml(race.title)}</h3>
+
+                            <!-- Dettagli -->
+                            <div class="space-y-1.5 text-sm text-slate-600 mt-auto">
+                                <p class="flex items-center gap-2">
+                                    <i data-lucide="calendar" class="w-4 h-4 text-sky-600 shrink-0"></i>
+                                    <span class="capitalize font-medium text-slate-800">${formatDateIT(race.date)}</span>
+                                </p>
+                                <p class="flex items-center gap-2">
+                                    <i data-lucide="map-pin" class="w-4 h-4 text-orange-500 shrink-0"></i>
+                                    <span>${escapeHtml(race.location)}</span>
+                                </p>
+                                <p class="flex items-center gap-2">
+                                    <i data-lucide="route" class="w-4 h-4 text-teal-600 shrink-0"></i>
+                                    <span class="font-medium">${escapeHtml(race.distances)}</span>
+                                </p>
+                                <p class="flex items-center gap-2 text-xs text-slate-500 pt-1">
+                                    <i data-lucide="globe" class="w-3.5 h-3.5 shrink-0"></i>
+                                    <span>Fonte: <strong class="text-slate-700">${escapeHtml(sourceName)}</strong></span>
+                                </p>
+                            </div>
+                        </div>
+
+                        <!-- Azioni footer card -->
+                        <div class="px-4 py-3 bg-slate-50 border-t border-slate-100 flex items-center justify-between gap-2">
+                            <div class="flex items-center gap-1">
+                                <button onclick="excludeRace('${race.id}')" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-semibold text-slate-600 hover:text-orange-700 hover:bg-orange-50 transition cursor-pointer" title="Escludi questa gara dal calendario">
+                                    <i data-lucide="eye-off" class="w-3.5 h-3.5"></i>
+                                    Escludi
+                                </button>
+                                <button onclick="deleteRacePermanently('${race.id}')" class="inline-flex items-center p-1.5 rounded-xl text-slate-400 hover:text-red-600 hover:bg-red-50 transition cursor-pointer" title="Elimina definitivamente">
+                                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                                </button>
+                            </div>
+                            ${linkButton}
+                        </div>
+                    </article>
+                `;
+            }).join('');
+
+            lucide.createIcons();
+        }
+
+        /* =========================================================================
+         * GESTIONE ESCLUSIONE, RIPRISTINO ED ELIMINAZIONE GARE
+         * ========================================================================= */
+        function excludeRace(id) {
+            if (!excludedIds.includes(id)) {
+                excludedIds.push(id);
+                saveState();
+                renderAll();
+                showToast('Gara spostata nelle escluse.', 'info');
+            }
+        }
+
+        function deleteRacePermanently(id) {
+            const race = races.find(r => r.id === id);
+            if (!race) return;
+            races = races.filter(r => r.id !== id);
+            excludedIds = excludedIds.filter(eid => eid !== id);
+            saveState();
+            renderAll();
+            showToast(`Gara "${race.title}" eliminata definitivamente.`, 'info');
+        }
+
+        function restoreRace(id) {
+            excludedIds = excludedIds.filter(eid => eid !== id);
+            saveState();
+            renderAll();
+            renderExcludedModalList();
+            showToast('Gara ripristinata nel calendario!', 'success');
+        }
+
+        function restoreAllExcluded() {
+            excludedIds = [];
+            saveState();
+            renderAll();
+            renderExcludedModalList();
+            showToast('Tutte le gare escluse sono state ripristinate.', 'success');
+        }
+
+        function openExcludedModal() {
+            renderExcludedModalList();
+            openModal('modal-excluded');
+        }
+
+        function renderExcludedModalList() {
+            const container = document.getElementById('excluded-list');
+            const countEl = document.getElementById('modal-excluded-count');
+            const restoreAllBtn = document.getElementById('btn-restore-all');
+            countEl.textContent = excludedIds.length;
+
+            if (excludedIds.length === 0) {
+                restoreAllBtn.classList.add('hidden');
+                container.innerHTML = `
+                    <div class="text-center py-8 text-slate-500">
+                        <i data-lucide="check-circle-2" class="w-10 h-10 text-emerald-500 mx-auto mb-2"></i>
+                        <p class="font-medium text-slate-700">Nessuna gara esclusa</p>
+                        <p class="text-xs mt-1">Le gare che escluderai appariranno qui.</p>
+                    </div>`;
+                lucide.createIcons();
+                return;
+            }
+
+            restoreAllBtn.classList.remove('hidden');
+            const excludedRaces = races.filter(r => excludedIds.includes(r.id));
+            container.innerHTML = excludedRaces.map(race => `
+                <div class="flex items-center justify-between gap-3 p-3.5 rounded-xl border border-slate-200 bg-slate-50/70">
+                    <div class="min-w-0">
+                        <p class="text-sm font-bold text-slate-900 truncate">${escapeHtml(race.title)}</p>
+                        <p class="text-xs text-slate-500 mt-0.5">${formatDateIT(race.date)} • ${escapeHtml(race.location)} (${race.distanceFromCoccaglio} km)</p>
+                    </div>
+                    <button onclick="restoreRace('${race.id}')" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white border border-teal-200 text-teal-700 hover:bg-teal-50 text-xs font-semibold shrink-0 cursor-pointer transition">
+                        <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i> Ripristina
+                    </button>
+                </div>
+            `).join('');
+            lucide.createIcons();
+        }
+
+        /* =========================================================================
+         * GESTIONE FONTI (CRUD, illimitate)
+         * ========================================================================= */
+        function renderSources() {
+            const container = document.getElementById('sources-list');
+            const emptyState = document.getElementById('sources-empty-state');
+
+            if (sources.length === 0) {
+                container.innerHTML = '';
+                emptyState.classList.remove('hidden');
+                lucide.createIcons();
+                return;
+            }
+
+            emptyState.classList.add('hidden');
+            container.innerHTML = sources.map(src => `
+                <div class="bg-white rounded-2xl p-4 border border-slate-200/90 shadow-sm flex flex-col justify-between gap-3 card-hover">
+                    <div class="min-w-0">
+                        <h3 class="text-base font-bold text-slate-900 truncate">${escapeHtml(src.name)}</h3>
+                        <a href="${escapeAttr(src.url)}" target="_blank" rel="noopener noreferrer" class="text-xs text-sky-600 hover:underline truncate block mt-0.5">${escapeHtml(src.url)}</a>
+                        ${src.notes ? `<p class="text-xs text-slate-500 mt-2 leading-relaxed">${escapeHtml(src.notes)}</p>` : ''}
+                    </div>
+                    <div class="pt-2.5 border-t border-slate-100 flex items-center justify-between gap-2">
+                        <a href="${escapeAttr(src.url)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-sky-50 text-sky-700 hover:bg-sky-100 text-xs font-semibold transition">
+                            <i data-lucide="external-link" class="w-3.5 h-3.5"></i> Apri sito
+                        </a>
+                        <div class="flex items-center gap-1">
+                            <button onclick="openSourceFormModal('${src.id}')" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:bg-slate-100 cursor-pointer">
+                                <i data-lucide="pencil" class="w-3.5 h-3.5"></i> Modifica
+                            </button>
+                            <button onclick="deleteSource('${src.id}')" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold text-red-600 hover:bg-red-50 cursor-pointer">
+                                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i> Elimina
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+            lucide.createIcons();
+        }
+
+        function openSourceFormModal(sourceId = null) {
+            const form = document.getElementById('source-form');
+            form.reset();
+            if (sourceId) {
+                const src = sources.find(s => s.id === sourceId);
+                if (!src) return;
+                document.getElementById('source-modal-title').textContent = 'Modifica fonte';
+                document.getElementById('source-id').value = src.id;
+                document.getElementById('source-name').value = src.name;
+                document.getElementById('source-url').value = src.url;
+                document.getElementById('source-notes').value = src.notes || '';
+            } else {
+                document.getElementById('source-modal-title').textContent = 'Aggiungi nuova fonte';
+                document.getElementById('source-id').value = '';
+            }
+            openModal('modal-source');
+        }
+
+        function saveSource(e) {
+            e.preventDefault();
+            const id = document.getElementById('source-id').value;
+            const name = document.getElementById('source-name').value.trim();
+            const url = document.getElementById('source-url').value.trim();
+            const notes = document.getElementById('source-notes').value.trim();
+
+            if (id) {
+                const idx = sources.findIndex(s => s.id === id);
+                if (idx !== -1) sources[idx] = { id, name, url, notes };
+                showToast(`Fonte "${name}" aggiornata.`, 'success');
+            } else {
+                sources.push({ id: 'src-' + Date.now() + '-' + Math.floor(Math.random() * 1000), name, url, notes });
+                showToast(`Nuova fonte "${name}" aggiunta.`, 'success');
+            }
+            saveState();
+            populateSourceSelects();
+            renderAll();
+            closeModal('modal-source');
+        }
+
+        function deleteSource(id) {
+            const src = sources.find(s => s.id === id);
+            if (!src) return;
+            sources = sources.filter(s => s.id !== id);
+            saveState();
+            populateSourceSelects();
+            renderAll();
+            showToast(`Fonte "${src.name}" eliminata.`, 'info');
+        }
+
+        /* =========================================================================
+         * AGGIUNTA GARA REALE
+         * ========================================================================= */
+        function openAddRaceModal() {
+            populateSourceSelects();
+            const form = document.getElementById('race-form');
+            form.reset();
+            const todayIso = new Date().toISOString().split('T')[0];
+            document.getElementById('race-date').value = todayIso;
+            openModal('modal-add-race');
+        }
+
+        function saveManualRace(e) {
+            e.preventDefault();
+            const newRace = {
+                id: 'race-' + Date.now() + '-' + Math.floor(Math.random() * 1000),
+                title: document.getElementById('race-title').value.trim(),
+                date: document.getElementById('race-date').value,
+                location: document.getElementById('race-location').value.trim(),
+                distanceFromCoccaglio: parseInt(document.getElementById('race-dist-from').value, 10) || 0,
+                type: document.getElementById('race-type').value,
+                distances: document.getElementById('race-distances').value.trim(),
+                sourceId: document.getElementById('race-source').value,
+                url: document.getElementById('race-url').value.trim(),
+                isManual: true
+            };
+            races.push(newRace);
+            saveState();
+            renderAll();
+            closeModal('modal-add-race');
+            showToast(`Gara "${newRace.title}" salvata nel calendario!`, 'success');
+        }
+
+        /* =========================================================================
+         * BACKUP: ESPORTA / IMPORTA JSON / SVUOTA TUTTO
+         * ========================================================================= */
+        function exportDataJSON() {
+            const payload = {
+                app: 'RunCoccaglio 70',
+                exportedAt: new Date().toISOString(),
+                sources,
+                races,
+                excludedIds
+            };
+            const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            const dateTag = new Date().toISOString().split('T')[0];
+            a.href = url;
+            a.download = `runcoccaglio70-backup-${dateTag}.json`;
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast('Backup JSON scaricato con successo.', 'success');
+        }
+
+        function importDataJSON(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                try {
+                    const data = JSON.parse(e.target.result);
+                    if (Array.isArray(data.sources)) sources = data.sources;
+                    if (Array.isArray(data.races)) races = data.races;
+                    if (Array.isArray(data.excludedIds)) excludedIds = data.excludedIds;
+                    saveState();
+                    populateSourceSelects();
+                    renderAll();
+                    showToast(`Importati ${races.length} gare e ${sources.length} fonti.`, 'success');
+                } catch (err) {
+                    showToast('File JSON non valido. Controlla il formato.', 'info');
+                }
+            };
+            reader.readAsText(file);
+            event.target.value = '';
+        }
+
+        function openResetConfirmModal() {
+            openModal('modal-reset-confirm');
+        }
+
+        function executeFullReset() {
+            races = [];
+            sources = [];
+            excludedIds = [];
+            saveState();
+            populateSourceSelects();
+            renderAll();
+            closeModal('modal-reset-confirm');
+            showToast('Archivio svuotato completamente.', 'info');
+        }
+
+        /* =========================================================================
+         * NAVIGAZIONE TAB, MODAL, TOAST & SICUREZZA HTML
+         * ========================================================================= */
+        function switchTab(tab) {
+            const calView = document.getElementById('view-calendar');
+            const srcView = document.getElementById('view-sources');
+            const calBtn = document.getElementById('tab-calendar');
+            const srcBtn = document.getElementById('tab-sources');
+
+            if (tab === 'calendar') {
+                calView.classList.remove('hidden');
+                srcView.classList.add('hidden');
+                calBtn.className = 'px-4 py-2 rounded-lg text-sm font-semibold transition flex items-center gap-2 bg-white text-slate-900 shadow-sm cursor-pointer';
+                srcBtn.className = 'px-4 py-2 rounded-lg text-sm font-semibold transition flex items-center gap-2 text-slate-600 hover:text-slate-900 cursor-pointer';
+            } else {
+                calView.classList.add('hidden');
+                srcView.classList.remove('hidden');
+                srcBtn.className = 'px-4 py-2 rounded-lg text-sm font-semibold transition flex items-center gap-2 bg-white text-slate-900 shadow-sm cursor-pointer';
+                calBtn.className = 'px-4 py-2 rounded-lg text-sm font-semibold transition flex items-center gap-2 text-slate-600 hover:text-slate-900 cursor-pointer';
+            }
+        }
+
+        function openModal(id) {
+            const el = document.getElementById(id);
+            el.classList.remove('hidden');
+            el.classList.add('flex');
+        }
+
+        function closeModal(id) {
+            const el = document.getElementById(id);
+            el.classList.add('hidden');
+            el.classList.remove('flex');
+        }
+
+        function escapeHtml(str) {
+            return String(str || '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+
+        function escapeAttr(str) {
+            return escapeHtml(str).replace(/'/g, '&#39;');
+        }
+
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            const colors = {
+                success: 'bg-emerald-600 text-white',
+                info: 'bg-slate-800 text-white'
+            };
+            toast.className = `pointer-events-auto flex items-center gap-2 px-4 py-3 rounded-xl shadow-lg text-sm font-medium fade-in ${colors[type] || colors.info}`;
+            toast.innerHTML = `<i data-lucide="${type === 'success' ? 'check-circle' : 'info'}" class="w-4 h-4 shrink-0"></i><span>${escapeHtml(message)}</span>`;
+            container.appendChild(toast);
+            lucide.createIcons();
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transition = 'opacity 0.3s ease';
+                setTimeout(() => toast.remove(), 300);
+            }, 3200);
+        }
+    </script>
+</body>
+</html>
