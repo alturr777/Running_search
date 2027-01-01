@@ -1,0 +1,62 @@
+{
+  "app": "RunCoccaglio 70",
+  "updatedAt": "2027-01-01T05:51:42.937865+00:00",
+  "sources": [
+    {
+      "id": "src-podismo-lombardo",
+      "name": "Podismo Lombardo",
+      "url": "https://www.podismolombardo.it",
+      "notes": ""
+    },
+    {
+      "id": "src-wedosport",
+      "name": "Wedosport",
+      "url": "https://www.wedosport.net",
+      "notes": ""
+    },
+    {
+      "id": "src-calendario-podismo",
+      "name": "Calendario Podismo",
+      "url": "https://www.calendariopodismo.it",
+      "notes": ""
+    }
+  ],
+  "races": [
+    {
+      "id": "auto-9fc4d9512c5d",
+      "title": "Previous",
+      "date": "2027-01-06",
+      "location": "Area Brescia / Lombardia (verifica località)",
+      "distanceFromCoccaglio": 35,
+      "type": "Trail",
+      "distances": "1.80KM, 10.00KM, 100.00KM, 100k, 10Km, 10k, 11.00KM, 12.00KM, 12.40KM, 14.40KM, 15.00KM, 15k, 16.00KM, 17.00KM, 19.00KM, 2.30KM, 2.40KM, 2.50KM, 21.00KM, 21.50KM, 21.60KM, 21k, 24.00KM, 24.50KM, 25.00KM, 25k, 2Km, 3.70KM, 30.00KM, 30k, 32.00KM, 32k, 36.00KM, 4.30KM, 45.00KM, 45k, 47.00KM, 47k, 50.00KM, 55.00KM, 7.20KM, 70.00KM, 8.00KM, 9,9KM, 9.90KM",
+      "sourceId": "src-wedosport",
+      "url": "https://www.wedosport.net#carosello_gare_evidenza",
+      "isManual": false
+    },
+    {
+      "id": "auto-76087b95b60f",
+      "title": "Vai al contenuto",
+      "date": "2027-01-17",
+      "location": "Area Brescia / Lombardia (verifica località)",
+      "distanceFromCoccaglio": 35,
+      "type": "Trail",
+      "distances": "10,5km, 100km, 10k, 10km, 11km, 12km, 13,4km, 14km, 15km, 16km, 18km, 19km, 2,5km, 21k, 22km, 2km, 30km, 42,2km, 4km, 50km, 5km, 6,7km, 6km, 7km, 8,5km, 8km, 9,99km, 9km",
+      "sourceId": "src-calendario-podismo",
+      "url": "https://www.calendariopodismo.it#content",
+      "isManual": false
+    },
+    {
+      "id": "auto-b80be936abc4",
+      "title": "Previous",
+      "date": "2027-02-01",
+      "location": "Area Brescia / Lombardia (verifica località)",
+      "distanceFromCoccaglio": 35,
+      "type": "Trail",
+      "distances": "1.80KM, 10.00KM, 100.00KM, 100k, 10KM, 10Km, 10k, 10km, 11.00KM, 110.00KM, 119.00KM, 12.00KM, 12.40KM, 122.00KM, 12KM, 13.00KM, 13.50KM, 13.90KM, 13k, 14.40KM, 14K, 15.00KM, 15K, 15k, 16.00KM, 16.95KM, 160.00KM, 161.00KM, 16KM, 17.00KM, 17.30KM, 17k, 18.00KM, 18k, 19.00KM, 19k, 2.00KM, 2.30KM, 2.40KM, 2.50KM, 20.00KM, 20.20KM, 20k, 20km, 21.00KM, 21.50KM, 21.60KM, 21k, 22.00KM, 23.00KM, 23.50KM, 23.92KM, 23K, 23k, 24.00KM, 24.50KM, 24KM, 25.00KM, 259.00KM, 25KM, 25k, 26.00KM, 26k, 27.00KM, 28.00KM, 28.20KM, 28K, 28k, 29.00KM, 2Km, 3.70KM, 30.00KM, 30K, 30k, 31.00KM, 31.30KM, 32.00KM, 32k, 33.75KM, 33.90KM, 35.00KM, 35k, 36.00KM, 38.00KM, 38KM, 39.00KM, 4.00KM, 4.30KM, 4.50KM, 4.70KM, 40.00KM, 40K, 42.00KM, 42.20KM, 42k, 43.00KM, 43.30KM, 43.50KM, 43.62KM, 43K, 44KM, 45.00KM, 45.50KM, 45k, 46.00KM, 47.00KM, 47k, 48.00KM, 5.00KM, 5.50KM, 5.70KM, 50.00KM, 50K, 52.00KM, 53KM, 54.00KM, 55.00KM, 57.50KM, 58.00KM, 58K, 5k, 6.00KM, 6.20KM, 60.00KM, 60k, 62.50KM, 65.00KM, 66.00KM, 66.17KM, 66KM, 68.00KM, 7.00KM, 7.20KM, 70.00KM, 70K, 7KM, 8.00KM, 80.00KM, 8k, 9,9KM, 9.00KM, 9.80KM, 9.90KM, 90.00KM, 9k",
+      "sourceId": "src-wedosport",
+      "url": "https://www.wedosport.net#carosello_gare_aperte",
+      "isManual": false
+    }
+  ]
+}
