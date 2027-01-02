@@ -1,6 +1,6 @@
 {
   "app": "RunCoccaglio 70",
-  "updatedAt": "2027-01-01T05:51:42.937865+00:00",
+  "updatedAt": "2027-01-02T05:36:08.562206+00:00",
   "sources": [
     {
       "id": "src-podismo-lombardo",
@@ -41,7 +41,7 @@
       "location": "Area Brescia / Lombardia (verifica località)",
       "distanceFromCoccaglio": 35,
       "type": "Trail",
-      "distances": "10,5km, 100km, 10k, 10km, 11km, 12km, 13,4km, 14km, 15km, 16km, 18km, 19km, 2,5km, 21k, 22km, 2km, 30km, 42,2km, 4km, 50km, 5km, 6,7km, 6km, 7km, 8,5km, 8km, 9,99km, 9km",
+      "distances": "10,5km, 100km, 10k, 10km, 11km, 12km, 14,8km, 15km, 16km, 18km, 19km, 2,5km, 21,1km, 21k, 21km, 22km, 2km, 30km, 3km, 4,2km, 4km, 50km, 5km, 6,7km, 6km, 7,6km, 7km, 8,5km, 8km, 9,99km, 9,9km, 9km",
       "sourceId": "src-calendario-podismo",
       "url": "https://www.calendariopodismo.it#content",
       "isManual": false
